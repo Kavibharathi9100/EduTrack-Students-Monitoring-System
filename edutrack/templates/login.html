@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if page=='signup' %}Create Account{% else %}Sign In{% endif %} — EduTrack Analytics</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+</head>
+<body>
+
+<div class="auth-layout">
+  <!-- ── Left Branding Panel ── -->
+  <div class="auth-panel">
+    <div class="auth-panel-grid"></div>
+
+    <div class="auth-brand">
+      <div class="auth-brand-icon">📊</div>
+      <div>
+        <div class="auth-brand-name">EduTrack Analytics</div>
+        <div class="auth-brand-tag">Academic Intelligence Platform</div>
+      </div>
+    </div>
+
+    <h1 class="auth-headline">
+      Intelligent insights<br>for academic<br>excellence.
+    </h1>
+    <p class="auth-desc">
+      A unified platform to manage students, track assessment performance,
+      and generate actionable analytics across institutions and districts.
+    </p>
+
+    <div class="auth-features">
+      <div class="auth-feat"><div class="auth-feat-dot"></div>56,000+ student records across multiple universities</div>
+      <div class="auth-feat"><div class="auth-feat-dot"></div>Real-time assessment tracking &amp; grade analytics</div>
+      <div class="auth-feat"><div class="auth-feat-dot"></div>Full CRUD management for all institutional data</div>
+      <div class="auth-feat"><div class="auth-feat-dot"></div>Role-based access for admins and staff</div>
+    </div>
+  </div>
+
+  <!-- ── Right Form Panel ── -->
+  <div class="auth-form-panel">
+    <div class="auth-form-header">
+      <div class="auth-form-title">{% if page=='signup' %}Create your account{% else %}Welcome back{% endif %}</div>
+      <div class="auth-form-sub">{% if page=='signup' %}Join EduTrack to manage your institution{% else %}Sign in to access your EduTrack dashboard{% endif %}</div>
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="auth-tabs">
+      <a href="{{ url_for('login') }}" class="auth-tab {% if page=='login' %}active{% endif %}">Sign In</a>
+      <a href="{{ url_for('signup') }}" class="auth-tab {% if page=='signup' %}active{% endif %}">Create Account</a>
+    </div>
+
+    {% if error %}
+    <div class="error-alert">
+      <span>⚠️</span> {{ error }}
+    </div>
+    {% endif %}
+
+    {% if page == 'login' %}
+    <!-- ── Login Form ── -->
+    <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-control" type="email" name="email" placeholder="you@institution.edu" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-control" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+      </div>
+      <button class="btn-submit" type="submit">Sign In →</button>
+      <div class="auth-footer" style="margin-top:18px">
+        Default admin: <strong>admin@edutrack.io</strong> / <strong>Admin@123</strong>
+      </div>
+    </form>
+
+    {% else %}
+    <!-- ── Signup Form ── -->
+    <form method="POST" action="{{ url_for('signup') }}" autocomplete="on">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-control" type="text" name="full_name" placeholder="Your full name" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-control" type="email" name="email" placeholder="you@institution.edu" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password <span style="color:var(--text3);font-size:11px;text-transform:none">(min 8 characters)</span></label>
+        <input class="form-control" type="password" name="password" placeholder="Create a strong password" required autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input class="form-control" type="password" name="confirm_password" placeholder="Repeat your password" required autocomplete="new-password">
+      </div>
+      <button class="btn-submit" type="submit">Create Account →</button>
+    </form>
+    {% endif %}
+
+    <div class="auth-footer" style="margin-top:20px">
+      {% if page=='login' %}
+        Don't have an account? <a href="{{ url_for('signup') }}">Create one free</a>
+      {% else %}
+        Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

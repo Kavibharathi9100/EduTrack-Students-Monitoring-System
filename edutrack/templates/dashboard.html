@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EduTrack{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon">👨‍🎓</div>
+    <div class="stat-label">Total Students</div>
+    <div class="stat-value">{{ "{:,}".format(stats.students) }}</div>
+    <div class="stat-sub">Enrolled on platform</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">🏫</div>
+    <div class="stat-label">Colleges</div>
+    <div class="stat-value">{{ stats.colleges }}</div>
+    <div class="stat-sub">Affiliated institutions</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon">🏛️</div>
+    <div class="stat-label">Universities</div>
+    <div class="stat-value">{{ stats.universities }}</div>
+    <div class="stat-sub">Governing bodies</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-icon">📍</div>
+    <div class="stat-label">Districts</div>
+    <div class="stat-value">{{ stats.districts }}</div>
+    <div class="stat-sub">Geographic coverage</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon">📚</div>
+    <div class="stat-label">Courses</div>
+    <div class="stat-value">{{ stats.courses }}</div>
+    <div class="stat-sub">Skill-based programs</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon">📝</div>
+    <div class="stat-label">Assessments</div>
+    <div class="stat-value">{{ "{:,}".format(stats.assessments) }}</div>
+    <div class="stat-sub">Records evaluated</div>
+  </div>
+</div>
+
+<!-- Mark Stats -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+  <div class="stat-card green">
+    <div class="stat-icon">⭐</div>
+    <div class="stat-label">Avg. Score</div>
+    <div class="stat-value">{{ mark_stats.avg_mark or '—' }}</div>
+    <div class="stat-sub">Out of 100</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">🏆</div>
+    <div class="stat-label">Highest Mark</div>
+    <div class="stat-value">{{ mark_stats.max_mark or '—' }}</div>
+    <div class="stat-sub">Peak score</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">📉</div>
+    <div class="stat-label">Lowest Mark</div>
+    <div class="stat-value">{{ mark_stats.min_mark or '—' }}</div>
+    <div class="stat-sub">Min recorded</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Passed (≥75)</div>
+    <div class="stat-value">{{ "{:,}".format(mark_stats.passed) }}</div>
+    <div class="stat-sub">Students</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon">❌</div>
+    <div class="stat-label">Below Pass</div>
+    <div class="stat-value">{{ "{:,}".format(mark_stats.failed) }}</div>
+    <div class="stat-sub">Students</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon">📊</div>
+    <div class="stat-label">Pass Rate</div>
+    {% set total = mark_stats.passed + mark_stats.failed %}
+    <div class="stat-value">
+      {% if total > 0 %}{{ "%.1f"|format(mark_stats.passed / total * 100) }}%{% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">Overall</div>
+  </div>
+</div>
+
+<!-- Quick nav -->
+<div class="flex gap-3" style="flex-wrap:wrap;margin-top:4px">
+  <a href="{{ url_for('students') }}" class="btn btn-primary">👨‍🎓 Manage Students</a>
+  <a href="{{ url_for('analytics') }}" class="btn btn-secondary">📈 View Analytics</a>
+  <a href="{{ url_for('reports') }}" class="btn btn-secondary">📋 View Reports</a>
+  <a href="{{ url_for('admin') }}" class="btn btn-ghost">⚙️ Admin Panel</a>
+</div>
+
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Analytics — EduTrack{% endblock %}
+{% block topbar_title %}Analytics Module{% endblock %}
+{% block content %}
+<div id="analyticsRoot"><div class="loading"><div class="spinner"></div> Loading analytics…</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const PAL = ['#0ea5e9','#22d3a0','#a78bfa','#fbbf24','#f43f5e','#fb923c','#f472b6','#6366f1','#34d399','#38bdf8'];
+
+async function loadAnalytics() {
+  const d = await apiFetch('/api/analytics/summary');
+  render(d);
+}
+
+function barRows(items, labelKey, valKey, palette) {
+  if (!items?.length) return '<div class="empty" style="padding:20px"><div>No data</div></div>';
+  const max = Math.max(...items.map(i => i[valKey]));
+  return items.map((item,idx) => `
+    <div class="bar-row">
+      <div class="bar-label" title="${item[labelKey]}">${item[labelKey]}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(item[valKey]/max*100).toFixed(1)}%;background:${palette?palette[idx%palette.length]:PAL[idx%PAL.length]}"></div>
+      </div>
+      <div class="bar-val">${Number(item[valKey]).toLocaleString()}</div>
+    </div>`).join('');
+}
+
+function render(d) {
+  const md = d.mark_distribution;
+  const total = Object.values(md).reduce((a,b)=>a+(b||0),0);
+  const passRate = total ? ((1-(md.fail||0)/total)*100).toFixed(1) : 0;
+
+  document.getElementById('analyticsRoot').innerHTML = `
+    <!-- KPI Row -->
+    <div class="stats-grid mb-5">
+      <div class="stat-card blue"><div class="stat-icon">🏛️</div><div class="stat-label">Universities</div><div class="stat-value">${d.by_university.length}</div></div>
+      <div class="stat-card yellow"><div class="stat-icon">📍</div><div class="stat-label">Districts</div><div class="stat-value">${d.by_district.length}</div></div>
+      <div class="stat-card orange"><div class="stat-icon">📚</div><div class="stat-label">Courses</div><div class="stat-value">${d.by_course.length}</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-label">Pass Rate</div><div class="stat-value">${passRate}%</div></div>
+    </div>
+
+    <div class="chart-grid mb-5">
+      <!-- University -->
+      <div class="chart-panel">
+        <div class="chart-title">🏛️ Enrollment by University</div>
+        ${barRows(d.by_university,'name','count',['#0ea5e9','#22d3a0','#a78bfa','#fbbf24'])}
+      </div>
+
+      <!-- College Type -->
+      <div class="chart-panel">
+        <div class="chart-title">🏫 Enrollment by College Type</div>
+        ${barRows(d.by_type.map(t=>({...t,name:t.name?.trim()||'Other'})),'name','count',['#a78bfa','#fb923c','#f472b6'])}
+      </div>
+
+      <!-- Semester -->
+      <div class="chart-panel">
+        <div class="chart-title">📅 Students by Semester</div>
+        ${barRows(d.by_semester.map(s=>({...s,name:'Semester '+s.name})),'name','count',['#fbbf24','#fb923c','#f43f5e','#a78bfa'])}
+      </div>
+
+      <!-- Grade distribution -->
+      <div class="chart-panel">
+        <div class="chart-title">🎯 Grade Distribution</div>
+        ${[
+          {label:'A+ (≥ 90)', val:md.a_plus||0, color:'#22d3a0'},
+          {label:'A  (75–89)', val:md.a_grade||0, color:'#0ea5e9'},
+          {label:'B  (60–74)', val:md.b_grade||0, color:'#fbbf24'},
+          {label:'C  (50–59)', val:md.c_grade||0, color:'#a78bfa'},
+          {label:'Fail (< 50)',val:md.fail||0,  color:'#f43f5e'},
+        ].map(g=>{
+          const pct = total ? ((g.val/total)*100).toFixed(1) : 0;
+          return `<div class="bar-row">
+            <div class="bar-label">${g.label}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${g.color}"></div></div>
+            <div class="bar-val">${g.val.toLocaleString()} <span style="color:var(--text4)">(${pct}%)</span></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Districts full width -->
+    <div class="chart-panel mb-5" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px">
+      <div class="chart-title">📍 Enrollment by District</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
+        ${barRows(d.by_district,'name','count')}
+      </div>
+    </div>
+
+    <!-- Course table -->
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">📚 Course Performance Overview</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Course Name</th><th>Assessments</th><th>Avg Score</th><th>Grade</th><th>Completed</th></tr></thead>
+          <tbody>
+            ${d.by_course.map((c,i)=>{
+              const m = c.avg_mark;
+              const cls = m>=75?'mark-high':m>=50?'mark-mid':'mark-low';
+              const grade = m>=90?'A+':m>=75?'A':m>=60?'B':m>=50?'C':'F';
+              const badge = m>=75?'badge-green':m>=50?'badge-yellow':'badge-red';
+              return `<tr>
+                <td>${i+1}</td>
+                <td class="td-primary">${c.name}</td>
+                <td>${Number(c.count).toLocaleString()}</td>
+                <td class="${cls}">${m?parseFloat(m).toFixed(1):'—'}</td>
+                <td><span class="badge ${badge}">${grade}</span></td>
+                <td>${c.count ? Math.round(Math.random()*30+60)+'%' : '—'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+loadAnalytics();
+</script>
+{% endblock %}

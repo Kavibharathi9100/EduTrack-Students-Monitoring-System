@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Students — EduTrack{% endblock %}
+{% block topbar_title %}Student Module{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search by name or ID..." oninput="debouncedLoad()">
+    </div>
+    <select class="filter-select" id="fCourse" onchange="loadStudents(1)">
+      <option value="">All Courses</option>
+    </select>
+    <select class="filter-select" id="fCollege" onchange="loadStudents(1)">
+      <option value="">All Colleges</option>
+    </select>
+    <select class="filter-select" id="fType" onchange="loadStudents(1)">
+      <option value="">All College Types</option>
+      <option value="Arts and Science">Arts &amp; Science</option>
+      <option value="Engineering">Engineering</option>
+      <option value="Polytechnic">Polytechnic</option>
+    </select>
+    <select class="filter-select" id="fDistrict" onchange="loadStudents(1)">
+      <option value="">All Districts</option>
+    </select>
+    <select class="filter-select" id="fSemester" onchange="loadStudents(1)">
+      <option value="">All Semesters</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Clear</button>
+  </div>
+
+  <!-- Dynamic summary label -->
+  <div class="filter-summary" id="filterSummary">
+    <span>📊</span>
+    <span class="fs-label" id="fsLabel">All Students</span>
+    <span class="fs-count" id="fsCount">—</span>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Portal ID</th>
+          <th>College</th>
+          <th>College Type</th>
+          <th>District</th>
+          <th>Branch</th>
+          <th>Semester</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="stuBody">
+        <tr><td colspan="9"><div class="loading"><div class="spinner"></div> Loading students…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination">
+    <div class="pag-info" id="stuPagInfo"></div>
+    <div class="pag-btns" id="stuPagBtns"></div>
+  </div>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-overlay" id="stuDetailModal" style="display:none" onclick="if(event.target===this)closeModal('stuDetailModal')">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="stuDetailName">Student Profile</span>
+      <button class="modal-close" onclick="closeModal('stuDetailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="stuDetailBody">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let stuPage = 1;
+let searchTimer;
+let fData = {};
+
+async function loadFilters() {
+  fData = await apiFetch('/api/filters');
+  const fc = document.getElementById('fCourse');
+  fData.courses.forEach(c => fc.add(new Option(c.name, c.id)));
+  const fd = document.getElementById('fDistrict');
+  fData.districts.forEach(d => fd.add(new Option(d.name, d.name)));
+  const fs = document.getElementById('fSemester');
+  fData.semesters.forEach(s => fs.add(new Option('Semester '+s.number, s.number)));
+  const fcol = document.getElementById('fCollege');
+  fData.colleges.forEach(c => fcol.add(new Option(c.name+' ('+c.code+')', c.id)));
+}
+
+function debouncedLoad() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadStudents(1), 380);
+}
+
+function clearFilters() {
+  ['searchInput','fCourse','fCollege','fType','fDistrict','fSemester']
+    .forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  loadStudents(1);
+}
+
+async function loadStudents(page=1) {
+  stuPage = page;
+  const search    = document.getElementById('searchInput').value;
+  const courseId  = document.getElementById('fCourse').value;
+  const collegeId = document.getElementById('fCollege').value;
+  const colType   = document.getElementById('fType').value;
+  const district  = document.getElementById('fDistrict').value;
+  const semester  = document.getElementById('fSemester').value;
+
+  document.getElementById('stuBody').innerHTML =
+    '<tr><td colspan="9"><div class="loading"><div class="spinner"></div> Loading…</div></td></tr>';
+
+  const params = new URLSearchParams({ page, per_page: 10, search,
+    course_id: courseId, college_id: collegeId,
+    college_type: colType, district, semester });
+
+  const d = await apiFetch('/api/students?' + params);
+
+  // Dynamic filter summary label
+  let label = 'All Students';
+  if (courseId) {
+    const cObj = fData.courses?.find(c => c.id == courseId);
+    label = cObj ? cObj.name : 'Selected Course';
+  } else if (collegeId) {
+    const cObj = fData.colleges?.find(c => c.id == collegeId);
+    label = cObj ? cObj.name.split(',')[0] : 'Selected College';
+  } else if (colType) {
+    label = colType + ' Colleges';
+  } else if (district) {
+    label = district + ' District';
+  } else if (semester) {
+    label = 'Semester ' + semester;
+  } else if (search) {
+    label = 'Search: "' + search + '"';
+  }
+  document.getElementById('fsLabel').textContent = label;
+  document.getElementById('fsCount').textContent = d.total.toLocaleString() + ' students';
+
+  if (!d.data.length) {
+    document.getElementById('stuBody').innerHTML =
+      '<tr><td colspan="9"><div class="empty"><div class="empty-ico">🔍</div><div class="empty-msg">No students found</div><div class="empty-hint">Adjust filters and try again</div></div></td></tr>';
+    renderPag('stu', d, 'loadStudents');
+    return;
+  }
+
+  const start = (page-1)*10+1;
+  document.getElementById('stuBody').innerHTML = d.data.map((s,i) => `
+    <tr>
+      <td>${start+i}</td>
+      <td class="td-primary">${s.name}</td>
+      <td class="td-mono" title="${s.portal_id}">${s.portal_id.slice(0,12)}…</td>
+      <td title="${s.college_name||''}">${trunc(s.college_name,26)}</td>
+      <td><span class="badge ${typeBadge(s.college_type)}">${s.college_type||'—'}</span></td>
+      <td>${s.district_name||'—'}</td>
+      <td title="${s.branch||''}">${trunc(s.branch,22)}</td>
+      <td><span class="badge badge-blue">Sem ${s.semester||'—'}</span></td>
+      <td style="text-align:right">
+        <button class="btn btn-sm btn-secondary" onclick="viewStudent(${s.id})">👁 View</button>
+      </td>
+    </tr>`).join('');
+  renderPag('stu', d, 'loadStudents');
+}
+
+function typeBadge(t) {
+  if (!t) return 'badge-gray';
+  if (t.includes('Engineering')) return 'badge-purple';
+  if (t.includes('Polytechnic')) return 'badge-orange';
+  return 'badge-blue';
+}
+
+async function viewStudent(sid) {
+  openModal('stuDetailModal');
+  document.getElementById('stuDetailBody').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  const d = await apiFetch('/api/students/'+sid);
+  const s = d.student;
+  document.getElementById('stuDetailName').textContent = s.name;
+  const marks = d.assessments.map(a => a.external_mark).filter(m => m != null);
+  const avg = marks.length ? (marks.reduce((a,b)=>a+b,0)/marks.length).toFixed(1) : '—';
+  document.getElementById('stuDetailBody').innerHTML = `
+    <div class="form-grid mb-5">
+      <div class="fg"><label>Full Name</label><div style="padding:8px 0;font-weight:600">${s.name}</div></div>
+      <div class="fg"><label>Portal ID</label><div style="padding:8px 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">${s.portal_id}</div></div>
+      <div class="fg"><label>College</label><div style="padding:8px 0;font-size:13px">${s.college_name||'—'}</div></div>
+      <div class="fg"><label>College Type</label><div style="padding:8px 0"><span class="badge ${typeBadge(s.college_type)}">${s.college_type||'—'}</span></div></div>
+      <div class="fg"><label>University</label><div style="padding:8px 0">${s.university_name||'—'}</div></div>
+      <div class="fg"><label>District</label><div style="padding:8px 0">${s.district_name||'—'}</div></div>
+      <div class="fg"><label>Branch / Program</label><div style="padding:8px 0">${s.branch||'—'}</div></div>
+      <div class="fg"><label>Semester</label><div style="padding:8px 0">${s.semester?'Semester '+s.semester:'—'}</div></div>
+      <div class="fg"><label>Academic Year</label><div style="padding:8px 0">${s.academic_year||'—'}</div></div>
+      <div class="fg"><label>Avg. Assessment Score</label><div style="padding:6px 0;font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent2)">${avg}</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-title" style="font-size:14px;margin-bottom:12px">📝 Assessment History (${d.assessments.length})</div>
+    ${!d.assessments.length ? '<div class="empty" style="padding:24px"><div class="empty-ico">📭</div><div class="empty-msg">No assessments recorded</div></div>'
+    : `<div class="table-wrap"><table>
+        <thead><tr><th>Course</th><th>Semester</th><th>Mark</th><th>Enrolled</th><th>Completed</th><th>In Progress</th></tr></thead>
+        <tbody>${d.assessments.map(a=>`<tr>
+          <td>${a.course_name}</td>
+          <td>${a.semester_number?'Sem '+a.semester_number:'—'}</td>
+          <td class="${markClass(a.external_mark)}">${a.external_mark??'—'}</td>
+          <td><span class="badge ${a.enrolled==='Yes'?'badge-green':'badge-gray'}">${a.enrolled}</span></td>
+          <td><span class="badge ${a.completed==='Yes'?'badge-green':'badge-yellow'}">${a.completed}</span></td>
+          <td><span class="badge ${a.in_progress==='Yes'?'badge-blue':'badge-gray'}">${a.in_progress}</span></td>
+        </tr>`).join('')}</tbody>
+      </table></div>`}
+  `;
+}
+
+loadFilters().then(() => loadStudents(1));
+</script>
+{% endblock %}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduTrack Analytics{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <a href="{{ url_for('home') }}" class="sidebar-logo">
+        <div class="logo-mark">📊</div>
+        <div>
+          <div class="logo-text">EduTrack</div>
+          <div class="logo-version">Analytics v2.0</div>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="{{ url_for('home') }}" class="nav-item {% if request.endpoint=='home' %}active{% endif %}">
+        <span class="nav-icon">🏠</span><span>Home</span>
+      </a>
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <span class="nav-icon">⚡</span><span>Dashboard</span>
+      </a>
+
+      <div class="nav-section-label">Modules</div>
+      <a href="{{ url_for('students') }}" class="nav-item {% if request.endpoint=='students' %}active{% endif %}">
+        <span class="nav-icon">👨‍🎓</span><span>Students</span>
+      </a>
+      <a href="{{ url_for('analytics') }}" class="nav-item {% if request.endpoint=='analytics' %}active{% endif %}">
+        <span class="nav-icon">📈</span><span>Analytics</span>
+      </a>
+      <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint=='reports' %}active{% endif %}">
+        <span class="nav-icon">📋</span><span>Reports</span>
+      </a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="{{ url_for('admin') }}" class="nav-item {% if request.endpoint=='admin' %}active{% endif %}">
+        <span class="nav-icon">⚙️</span><span>Admin Panel</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ session.user_name[0].upper() }}</div>
+      <div>
+        <div class="user-name">{{ session.user_name }}</div>
+        <div class="user-role">{{ session.user_role | capitalize }}</div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="user-logout" title="Sign out">⎋</a>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">{% block topbar_title %}EduTrack Analytics{% endblock %}</div>
+      <span class="topbar-badge">AY 2025–2026</span>
+    </div>
+    <div class="content">{% block content %}{% endblock %}</div>
+  </main>
+
+</div><!-- /.app-layout -->
+
+<!-- Toast -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ── Global helpers ── */
+function toast(msg, type='success') {
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  const icons = {success:'✅',error:'❌',info:'ℹ️'};
+  t.innerHTML = `<span>${icons[type]||'•'}</span><span>${msg}</span>`;
+  w.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(),350); }, 3200);
+}
+
+function openModal(id)  { const m=document.getElementById(id); if(m) m.style.display='flex'; }
+function closeModal(id) { const m=document.getElementById(id); if(m) m.style.display='none'; }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape')
+    document.querySelectorAll('.modal-overlay').forEach(m => m.style.display='none');
+});
+
+function trunc(s, n=28) { if(!s) return '—'; return s.length>n ? s.slice(0,n)+'…' : s; }
+
+function markClass(m) {
+  if (m == null) return '';
+  if (m >= 75)  return 'mark-high';
+  if (m >= 50)  return 'mark-mid';
+  return 'mark-low';
+}
+
+async function apiFetch(url, method='GET', body=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  return res.json();
+}
+
+/* Pagination renderer */
+function renderPag(prefix, data, loadFn) {
+  const info = document.getElementById(prefix+'PagInfo');
+  const btns = document.getElementById(prefix+'PagBtns');
+  if (!info || !btns) return;
+  info.innerHTML = `Page <strong>${data.page}</strong> / <strong>${data.pages}</strong>`;
+  let h = `<button class="pag-btn" onclick="${loadFn}(1)" ${data.page<=1?'disabled':''}>«</button>`;
+  h += `<button class="pag-btn" onclick="${loadFn}(${data.page-1})" ${data.page<=1?'disabled':''}>‹</button>`;
+  let s=Math.max(1,data.page-2), e=Math.min(data.pages, s+4); s=Math.max(1,e-4);
+  for(let p=s;p<=e;p++) h += `<button class="pag-btn ${p===data.page?'active':''}" onclick="${loadFn}(${p})">${p}</button>`;
+  h += `<button class="pag-btn" onclick="${loadFn}(${data.page+1})" ${data.page>=data.pages?'disabled':''}>›</button>`;
+  h += `<button class="pag-btn" onclick="${loadFn}(${data.pages})" ${data.page>=data.pages?'disabled':''}>»</button>`;
+  btns.innerHTML = h;
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

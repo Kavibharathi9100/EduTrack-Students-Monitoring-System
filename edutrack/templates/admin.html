@@ -1,0 +1,532 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — EduTrack{% endblock %}
+{% block topbar_title %}Admin Panel{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('students',this)">👨‍🎓 Students</button>
+    <button class="tab" onclick="switchTab('assessments',this)">📝 Assessments</button>
+    <button class="tab" onclick="switchTab('colleges',this)">🏫 Colleges</button>
+    <button class="tab" onclick="switchTab('universities',this)">🏛️ Universities</button>
+    <button class="tab" onclick="switchTab('districts',this)">📍 Districts</button>
+    <button class="tab" onclick="switchTab('courses',this)">📚 Courses</button>
+    <button class="tab" onclick="switchTab('semesters',this)">📅 Semesters</button>
+  </div>
+
+  <!-- ── Students Tab ── -->
+  <div id="tab-students">
+    <div class="filter-bar">
+      <div class="search-wrap"><span class="search-icon">🔍</span>
+        <input class="search-input" id="sStuSearch" placeholder="Search students…" oninput="debounceStu()"></div>
+      <select class="filter-select" id="sStuSem" onchange="loadStuAdmin(1)">
+        <option value="">All Semesters</option>
+      </select>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openAddStudent()">+ Add Student</button>
+    </div>
+    <div class="filter-summary" id="sStuSummary"><span>📊</span> <span id="sStuCount">—</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Portal ID</th><th>College</th><th>College Type</th><th>Branch</th><th>Semester</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="sStuBody"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="pagination"><div class="pag-info" id="sStuPagInfo"></div><div class="pag-btns" id="sStuPagBtns"></div></div>
+  </div>
+
+  <!-- ── Assessments Tab ── -->
+  <div id="tab-assessments" style="display:none">
+    <div class="filter-bar">
+      <div class="search-wrap"><span class="search-icon">🔍</span>
+        <input class="search-input" id="sAssSearch" placeholder="Search by student name/ID…" oninput="debounceAss()"></div>
+      <select class="filter-select" id="sAssCourse" onchange="loadAssAdmin(1)"><option value="">All Courses</option></select>
+      <select class="filter-select" id="sAssSem" onchange="loadAssAdmin(1)"><option value="">All Semesters</option></select>
+      <select class="filter-select" id="sAssType" onchange="loadAssAdmin(1)">
+        <option value="">All College Types</option>
+        <option value="Arts and Science">Arts &amp; Science</option>
+        <option value="Engineering">Engineering</option>
+        <option value="Polytechnic">Polytechnic</option>
+      </select>
+      <select class="filter-select" id="sAssDistrict" onchange="loadAssAdmin(1)"><option value="">All Districts</option></select>
+      <select class="filter-select" id="sAssCollege" onchange="loadAssAdmin(1)"><option value="">All Colleges</option></select>
+      <button class="btn btn-ghost btn-sm" onclick="clearAssFilters()">✕ Clear</button>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openAddAss()">+ Add Assessment</button>
+    </div>
+    <div class="filter-summary" id="sAssSummary"><span>📊</span> <span id="sAssCount">—</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Student</th><th>Course</th><th>College</th><th>College Type</th><th>District</th><th>Semester</th><th>Mark</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="sAssBody"><tr><td colspan="10"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="pagination"><div class="pag-info" id="sAssPagInfo"></div><div class="pag-btns" id="sAssPagBtns"></div></div>
+  </div>
+
+  <!-- ── Colleges Tab ── -->
+  <div id="tab-colleges" style="display:none">
+    <div class="filter-bar">
+      <div class="search-wrap"><span class="search-icon">🔍</span>
+        <input class="search-input" id="sColSearch" placeholder="Search colleges…" oninput="debounceCol()"></div>
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openAddCollege()">+ Add College</button>
+    </div>
+    <div class="filter-summary" id="sColSummary"><span>📊</span> <span id="sColCount">—</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>College Name</th><th>Code</th><th>Type</th><th>University</th><th>District</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="sColBody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="pagination"><div class="pag-info" id="sColPagInfo"></div><div class="pag-btns" id="sColPagBtns"></div></div>
+  </div>
+
+  <!-- Generic entity tabs -->
+  {% for entity, icon in [('universities','🏛️'),('districts','📍'),('courses','📚'),('semesters','📅')] %}
+  <div id="tab-{{ entity }}" style="display:none">
+    <div class="filter-bar">
+      <div style="flex:1"></div>
+      <button class="btn btn-primary btn-sm" onclick="openAddEntity('{{ entity }}')">+ Add {{ entity[:-1].title() }}</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>{{ entity[:-1].title() if entity!='universities' else 'University' }} Name</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="sEntBody-{{ entity }}"><tr><td colspan="3"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add/Edit Student -->
+<div class="modal-overlay" id="stuModal" style="display:none" onclick="if(event.target===this)closeModal('stuModal')">
+  <div class="modal"><div class="modal-header"><span class="modal-title" id="stuModalTitle">Add Student</span><button class="modal-close" onclick="closeModal('stuModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mStuId">
+    <div class="form-grid">
+      <div class="fg form-full"><label>Full Name *</label><input id="mStuName" placeholder="Student full name"></div>
+      <div class="fg"><label>Portal ID *</label><input id="mStuPid" placeholder="Unique portal identifier"></div>
+      <div class="fg"><label>Academic Year</label><input id="mStuAY" value="2025-2026"></div>
+      <div class="fg form-full"><label>College</label><select id="mStuCollege"></select></div>
+      <div class="fg"><label>College Type</label><select id="mStuColType">
+        <option value="">— Select Type —</option>
+        <option value="Arts and Science">Arts and Science</option>
+        <option value="Engineering">Engineering</option>
+        <option value="Polytechnic">Polytechnic</option>
+      </select></div>
+      <div class="fg"><label>Branch / Program</label><select id="mStuBranch"></select></div>
+      <div class="fg"><label>Semester</label><select id="mStuSem"></select></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('stuModal')">Cancel</button><button class="btn btn-primary" onclick="saveStu()">💾 Save</button></div>
+  </div>
+</div>
+
+<!-- Add/Edit Assessment -->
+<div class="modal-overlay" id="assModal" style="display:none" onclick="if(event.target===this)closeModal('assModal')">
+  <div class="modal modal-lg"><div class="modal-header"><span class="modal-title" id="assModalTitle">Add Assessment</span><button class="modal-close" onclick="closeModal('assModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mAssId">
+    <div class="form-grid">
+      <div class="fg form-full">
+        <label>Student *</label>
+        <div class="autocomplete-wrap">
+          <input id="mAssStudentSearch" placeholder="Type student name to search…" oninput="stuAutoSearch()" autocomplete="off">
+          <input type="hidden" id="mAssStudentId">
+          <div class="autocomplete-list" id="stuAutoList"></div>
+        </div>
+      </div>
+      <div class="fg"><label>Course *</label><select id="mAssCourse"></select></div>
+      <div class="fg"><label>Semester</label><select id="mAssSem"></select></div>
+      <div class="fg"><label>External Mark (0–100)</label><input id="mAssMark" type="number" min="0" max="100" placeholder="0–100"></div>
+      <div class="fg"><label>Academic Year</label><input id="mAssAY" value="2025-2026"></div>
+      <div class="fg"><label>Enrolled</label><select id="mAssEnrolled"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+      <div class="fg"><label>Completed</label><select id="mAssCompleted"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      <div class="fg"><label>In Progress</label><select id="mAssInProgress"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      <div class="fg"><label>Not Started</label><select id="mAssNotStarted"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('assModal')">Cancel</button><button class="btn btn-primary" onclick="saveAss()">💾 Save</button></div>
+  </div>
+</div>
+
+<!-- Add/Edit College -->
+<div class="modal-overlay" id="colModal" style="display:none" onclick="if(event.target===this)closeModal('colModal')">
+  <div class="modal"><div class="modal-header"><span class="modal-title" id="colModalTitle">Add College</span><button class="modal-close" onclick="closeModal('colModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mColId">
+    <div class="form-grid">
+      <div class="fg form-full"><label>College Name *</label><input id="mColName" placeholder="Full college name"></div>
+      <div class="fg"><label>College Code *</label><input id="mColCode" placeholder="e.g. col1234"></div>
+      <div class="fg"><label>College Type</label>
+        <select id="mColType"><option value="Arts and Science">Arts and Science</option><option value="Engineering">Engineering</option><option value="Polytechnic">Polytechnic</option></select></div>
+      <div class="fg"><label>University</label><select id="mColUniv"></select></div>
+      <div class="fg"><label>District</label><select id="mColDist"></select></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('colModal')">Cancel</button><button class="btn btn-primary" onclick="saveCol()">💾 Save</button></div>
+  </div>
+</div>
+
+<!-- Generic entity modal -->
+<div class="modal-overlay" id="entModal" style="display:none" onclick="if(event.target===this)closeModal('entModal')">
+  <div class="modal" style="max-width:420px"><div class="modal-header"><span class="modal-title" id="entModalTitle">Add</span><button class="modal-close" onclick="closeModal('entModal')">✕</button></div>
+  <div class="modal-body"><input type="hidden" id="entType"><input type="hidden" id="entId">
+    <div class="fg"><label id="entLabel">Name</label><input id="entVal" placeholder="Enter value…"></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('entModal')">Cancel</button><button class="btn btn-primary" onclick="saveEnt()">💾 Save</button></div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="modal-overlay" id="delModal" style="display:none" onclick="if(event.target===this)closeModal('delModal')">
+  <div class="modal" style="max-width:400px"><div class="modal-header"><span class="modal-title">Confirm Delete</span><button class="modal-close" onclick="closeModal('delModal')">✕</button></div>
+  <div class="modal-body"><p id="delMsg" style="color:var(--text2);font-size:14px;line-height:1.6"></p></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('delModal')">Cancel</button><button class="btn btn-danger" id="delConfirmBtn">🗑 Delete</button></div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let FD = {}; // filter data
+let stuTimer, assTimer, colTimer;
+let stuPage=1, assPage=1, colPage=1;
+
+// ── Tab switching ──
+function switchTab(name, el) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display='none');
+  document.getElementById('tab-'+name).style.display='';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const loaders = {
+    students: ()=>loadStuAdmin(1),
+    assessments: ()=>loadAssAdmin(1),
+    colleges: ()=>loadColAdmin(1),
+    universities: ()=>loadEntity('universities'),
+    districts: ()=>loadEntity('districts'),
+    courses: ()=>loadEntity('courses'),
+    semesters: ()=>loadEntity('semesters'),
+  };
+  if (loaders[name]) loaders[name]();
+}
+
+// ── Init filters ──
+async function initFilters() {
+  FD = await apiFetch('/api/filters');
+
+  // Student admin sem
+  const sf = document.getElementById('sStuSem');
+  FD.semesters.forEach(s => sf.add(new Option('Sem '+s.number, s.number)));
+
+  // Assessment filters
+  const ac = document.getElementById('sAssCourse');
+  FD.courses.forEach(c => ac.add(new Option(c.name, c.id)));
+  const as = document.getElementById('sAssSem');
+  FD.semesters.forEach(s => as.add(new Option('Sem '+s.number, s.number)));
+  const ad = document.getElementById('sAssDistrict');
+  FD.districts.forEach(d => ad.add(new Option(d.name, d.name)));
+  const aCol = document.getElementById('sAssCollege');
+  FD.colleges.forEach(c => aCol.add(new Option(c.name.slice(0,50), c.id)));
+
+  // Student modal
+  fill('mStuCollege', FD.colleges, 'id', c=>`${c.name.slice(0,50)} (${c.code})`);
+  fill('mStuBranch',  FD.branches,  'id', b=>b.name);
+  fill('mStuSem',    FD.semesters, 'id', s=>'Semester '+s.number);
+
+  // Assessment modal
+  fill('mAssCourse', FD.courses,   'id', c=>c.name);
+  fill('mAssSem',   FD.semesters, 'id', s=>'Semester '+s.number);
+
+  // College modal
+  fill('mColUniv', FD.universities,'id', u=>u.name);
+  fill('mColDist', FD.districts,   'id', d=>d.name);
+}
+
+function fill(id, arr, val, label, placeholder='— Select —') {
+  const s = document.getElementById(id);
+  s.innerHTML = `<option value="">${placeholder}</option>`;
+  arr.forEach(r => s.add(new Option(label(r), r[val])));
+}
+
+// ── Students admin ──
+function debounceStu(){ clearTimeout(stuTimer); stuTimer=setTimeout(()=>loadStuAdmin(1),380); }
+async function loadStuAdmin(page=1) {
+  stuPage = page;
+  const search = document.getElementById('sStuSearch').value;
+  const sem    = document.getElementById('sStuSem').value;
+  const d = await apiFetch(`/api/students?page=${page}&per_page=20&search=${encodeURIComponent(search)}&semester=${sem}`);
+  document.getElementById('sStuCount').textContent = d.total.toLocaleString() + ' students';
+  const start = (page-1)*20+1;
+  document.getElementById('sStuBody').innerHTML = d.data.length
+    ? d.data.map((s,i)=>`<tr>
+        <td>${start+i}</td>
+        <td class="td-primary">${s.name}</td>
+        <td class="td-mono" title="${s.portal_id}">${s.portal_id.slice(0,12)}…</td>
+        <td title="${s.college_name||''}">${trunc(s.college_name,26)}</td>
+        <td><span class="badge ${typeBadge(s.college_type)}">${s.college_type||'—'}</span></td>
+        <td title="${s.branch||''}">${trunc(s.branch,20)}</td>
+        <td><span class="badge badge-blue">Sem ${s.semester||'—'}</span></td>
+        <td style="text-align:right">
+          <button class="btn btn-xs btn-secondary" onclick='editStu(${JSON.stringify(s)})'>✏️</button>
+          <button class="btn btn-xs btn-danger" onclick="confirmDel('student',${s.id},'${esc(s.name)}')">🗑</button>
+        </td></tr>`).join('')
+    : '<tr><td colspan="8"><div class="empty"><div class="empty-ico">📭</div><div class="empty-msg">No students</div></div></td></tr>';
+  renderPag('sStu', d, 'loadStuAdmin');
+}
+
+function typeBadge(t){ if(!t) return 'badge-gray'; if(t.includes('Engineering')) return 'badge-purple'; if(t.includes('Polytechnic')) return 'badge-orange'; return 'badge-blue'; }
+
+function openAddStudent() {
+  document.getElementById('mStuId').value='';
+  ['mStuName','mStuPid'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mStuAY').value='2025-2026';
+  ['mStuCollege','mStuBranch','mStuSem','mStuColType'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('stuModalTitle').textContent='Add New Student';
+  openModal('stuModal');
+}
+function editStu(s) {
+  document.getElementById('mStuId').value=s.id;
+  document.getElementById('mStuName').value=s.name;
+  document.getElementById('mStuPid').value=s.portal_id;
+  document.getElementById('mStuAY').value=s.academic_year||'2025-2026';
+  document.getElementById('mStuCollege').value=s.college_id||'';
+  document.getElementById('mStuBranch').value=s.branch_id||'';
+  document.getElementById('mStuSem').value=s.semester_id||'';
+  document.getElementById('mStuColType').value=s.college_type||'';
+  document.getElementById('stuModalTitle').textContent='Edit: '+s.name;
+  openModal('stuModal');
+}
+async function saveStu() {
+  const id=document.getElementById('mStuId').value;
+  const payload={ portal_id:document.getElementById('mStuPid').value.trim(), name:document.getElementById('mStuName').value.trim(), college_id:document.getElementById('mStuCollege').value||null, branch_id:document.getElementById('mStuBranch').value||null, semester_id:document.getElementById('mStuSem').value||null, academic_year:document.getElementById('mStuAY').value };
+  if(!payload.name||!payload.portal_id){toast('Name and Portal ID are required','error');return;}
+  const r=await apiFetch(id?`/api/students/${id}`:'/api/students', id?'PUT':'POST', payload);
+  if(r.success){toast(id?'Student updated!':'Student added!');closeModal('stuModal');loadStuAdmin(stuPage);}
+  else toast(r.error||'Error','error');
+}
+
+// ── Assessments admin ──
+function debounceAss(){ clearTimeout(assTimer); assTimer=setTimeout(()=>loadAssAdmin(1),380); }
+function clearAssFilters(){
+  ['sAssSearch','sAssCourse','sAssSem','sAssType','sAssDistrict','sAssCollege']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  loadAssAdmin(1);
+}
+async function loadAssAdmin(page=1) {
+  assPage=page;
+  const search  = document.getElementById('sAssSearch').value;
+  const course  = document.getElementById('sAssCourse').value;
+  const sem     = document.getElementById('sAssSem').value;
+  const colType = document.getElementById('sAssType').value;
+  const dist    = document.getElementById('sAssDistrict').value;
+  const college = document.getElementById('sAssCollege').value;
+  const params  = new URLSearchParams({page,per_page:20,search,course,semester:sem,college_type:colType,district:dist,college});
+  const d = await apiFetch('/api/assessments?'+params);
+  document.getElementById('sAssCount').textContent = d.total.toLocaleString() + ' records';
+  const start=(page-1)*20+1;
+  document.getElementById('sAssBody').innerHTML = d.data.length
+    ? d.data.map((a,i)=>`<tr>
+        <td>${start+i}</td>
+        <td class="td-primary">${a.student_name}<br><span class="text-muted">${a.portal_id.slice(0,12)}…</span></td>
+        <td title="${a.course_name}">${trunc(a.course_name,24)}</td>
+        <td title="${a.college_name||''}">${trunc(a.college_name,22)}</td>
+        <td><span class="badge ${typeBadge(a.college_type)}">${a.college_type||'—'}</span></td>
+        <td>${a.district_name||'—'}</td>
+        <td><span class="badge badge-blue">Sem ${a.semester_number||'—'}</span></td>
+        <td class="${markClass(a.external_mark)}">${a.external_mark??'—'}</td>
+        <td>${statusBadges(a)}</td>
+        <td style="text-align:right">
+          <button class="btn btn-xs btn-secondary" onclick='editAss(${JSON.stringify(a)})'>✏️</button>
+          <button class="btn btn-xs btn-danger" onclick="confirmDel('assessment',${a.id},'record')">🗑</button>
+        </td></tr>`).join('')
+    : '<tr><td colspan="10"><div class="empty"><div class="empty-ico">📭</div><div class="empty-msg">No records</div></div></td></tr>';
+  renderPag('sAss', d, 'loadAssAdmin');
+}
+
+function statusBadges(a){
+  let b='';
+  if(a.completed==='Yes') b+=`<span class="badge badge-green">✓ Done</span> `;
+  else if(a.in_progress==='Yes') b+=`<span class="badge badge-blue">⟳ Active</span> `;
+  else if(a.not_started==='Yes') b+=`<span class="badge badge-gray">○ Pending</span> `;
+  return b||'—';
+}
+
+let stuAutoTimer;
+async function stuAutoSearch(){
+  clearTimeout(stuAutoTimer);
+  stuAutoTimer=setTimeout(async()=>{
+    const q=document.getElementById('mAssStudentSearch').value;
+    const dd=document.getElementById('stuAutoList');
+    if(q.length<2){dd.style.display='none';return;}
+    const d=await apiFetch(`/api/students?page=1&per_page=8&search=${encodeURIComponent(q)}`);
+    dd.style.display=d.data.length?'':'none';
+    dd.innerHTML=d.data.map(s=>`<div class="autocomplete-item" onclick="pickStu(${s.id},'${esc(s.name)}')">
+      <strong>${s.name}</strong> <span class="text-muted">${trunc(s.college_name,28)}</span></div>`).join('');
+  },300);
+}
+function pickStu(id,name){
+  document.getElementById('mAssStudentId').value=id;
+  document.getElementById('mAssStudentSearch').value=name;
+  document.getElementById('stuAutoList').style.display='none';
+}
+function openAddAss(){
+  document.getElementById('mAssId').value='';
+  document.getElementById('mAssStudentId').value='';
+  document.getElementById('mAssStudentSearch').value='';
+  ['mAssMark'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mAssAY').value='2025-2026';
+  document.getElementById('mAssCourse').value='';
+  document.getElementById('mAssSem').value='';
+  document.getElementById('mAssEnrolled').value='Yes';
+  document.getElementById('mAssCompleted').value='No';
+  document.getElementById('mAssInProgress').value='No';
+  document.getElementById('mAssNotStarted').value='No';
+  document.getElementById('assModalTitle').textContent='Add Assessment Record';
+  openModal('assModal');
+}
+function editAss(a){
+  document.getElementById('mAssId').value=a.id;
+  document.getElementById('mAssStudentId').value=a.student_id;
+  document.getElementById('mAssStudentSearch').value=a.student_name;
+  document.getElementById('mAssMark').value=a.external_mark??'';
+  document.getElementById('mAssAY').value=a.academic_year||'2025-2026';
+  document.getElementById('mAssCourse').value=a.course_id;
+  document.getElementById('mAssSem').value=a.semester_id||'';
+  document.getElementById('mAssEnrolled').value=a.enrolled;
+  document.getElementById('mAssCompleted').value=a.completed;
+  document.getElementById('mAssInProgress').value=a.in_progress;
+  document.getElementById('mAssNotStarted').value=a.not_started;
+  document.getElementById('assModalTitle').textContent='Edit Assessment';
+  openModal('assModal');
+}
+async function saveAss(){
+  const id=document.getElementById('mAssId').value;
+  const sid=document.getElementById('mAssStudentId').value;
+  if(!sid){toast('Please select a student','error');return;}
+  const payload={
+    student_id:sid, course_id:document.getElementById('mAssCourse').value,
+    semester_id:document.getElementById('mAssSem').value||null,
+    external_mark:document.getElementById('mAssMark').value||null,
+    enrolled:document.getElementById('mAssEnrolled').value,
+    completed:document.getElementById('mAssCompleted').value,
+    in_progress:document.getElementById('mAssInProgress').value,
+    not_started:document.getElementById('mAssNotStarted').value,
+    academic_year:document.getElementById('mAssAY').value,
+  };
+  if(!payload.course_id){toast('Please select a course','error');return;}
+  const r=await apiFetch(id?`/api/assessments/${id}`:'/api/assessments',id?'PUT':'POST',payload);
+  if(r.success){toast(id?'Assessment updated!':'Assessment added!');closeModal('assModal');loadAssAdmin(assPage);}
+  else toast(r.error||'Error','error');
+}
+
+// ── Colleges ──
+function debounceCol(){ clearTimeout(colTimer); colTimer=setTimeout(()=>loadColAdmin(1),380); }
+async function loadColAdmin(page=1){
+  colPage=page;
+  const search=document.getElementById('sColSearch').value;
+  const d=await apiFetch(`/api/admin/colleges?page=${page}&per_page=20&search=${encodeURIComponent(search)}`);
+  document.getElementById('sColCount').textContent=d.total.toLocaleString()+' colleges';
+  const start=(page-1)*20+1;
+  document.getElementById('sColBody').innerHTML=d.data.length
+    ? d.data.map((c,i)=>`<tr>
+        <td>${start+i}</td>
+        <td class="td-primary" title="${c.name}">${trunc(c.name,34)}</td>
+        <td class="td-mono">${c.code}</td>
+        <td><span class="badge ${typeBadge(c.type)}">${c.type||'—'}</span></td>
+        <td>${trunc(c.university_name,22)}</td>
+        <td>${c.district_name||'—'}</td>
+        <td style="text-align:right">
+          <button class="btn btn-xs btn-secondary" onclick='editCol(${JSON.stringify(c)})'>✏️</button>
+          <button class="btn btn-xs btn-danger" onclick="confirmDel('college',${c.id},'${esc(c.name)}')">🗑</button>
+        </td></tr>`).join('')
+    : '<tr><td colspan="7"><div class="empty"><div class="empty-ico">📭</div><div class="empty-msg">No colleges</div></div></td></tr>';
+  renderPag('sCol',d,'loadColAdmin');
+}
+function openAddCollege(){
+  document.getElementById('mColId').value='';
+  ['mColName','mColCode'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mColType').value='Arts and Science';
+  document.getElementById('mColUniv').value='';document.getElementById('mColDist').value='';
+  document.getElementById('colModalTitle').textContent='Add College';
+  openModal('colModal');
+}
+function editCol(c){
+  document.getElementById('mColId').value=c.id;
+  document.getElementById('mColName').value=c.name;
+  document.getElementById('mColCode').value=c.code;
+  document.getElementById('mColType').value=c.type||'Arts and Science';
+  document.getElementById('mColUniv').value=c.university_id||'';
+  document.getElementById('mColDist').value=c.district_id||'';
+  document.getElementById('colModalTitle').textContent='Edit College';
+  openModal('colModal');
+}
+async function saveCol(){
+  const id=document.getElementById('mColId').value;
+  const payload={name:document.getElementById('mColName').value.trim(),code:document.getElementById('mColCode').value.trim(),type:document.getElementById('mColType').value,university_id:document.getElementById('mColUniv').value||null,district_id:document.getElementById('mColDist').value||null};
+  if(!payload.name||!payload.code){toast('Name and code required','error');return;}
+  const r=await apiFetch(id?`/api/admin/colleges/${id}`:'/api/admin/colleges',id?'PUT':'POST',payload);
+  if(r.success){toast(id?'Updated!':'Added!');closeModal('colModal');loadColAdmin(colPage);}
+  else toast(r.error||'Error','error');
+}
+
+// ── Generic entities ──
+const ENTS = {universities:{label:'University',field:'name'},districts:{label:'District',field:'name'},courses:{label:'Course',field:'name'},semesters:{label:'Semester Number',field:'number'}};
+async function loadEntity(type){
+  const rows=await apiFetch('/api/admin/'+type);
+  const tb=document.getElementById('sEntBody-'+type);
+  tb.innerHTML=rows.map((r,i)=>`<tr>
+    <td>${i+1}</td>
+    <td class="td-primary">${r.name||r.number}</td>
+    <td style="text-align:right">
+      <button class="btn btn-xs btn-secondary" onclick="openEditEnt('${type}',${r.id},'${esc(r.name||r.number)}')">✏️</button>
+      <button class="btn btn-xs btn-danger" onclick="confirmDel('${type}',${r.id},'${esc(r.name||r.number)}')">🗑</button>
+    </td></tr>`).join('')||'<tr><td colspan="3"><div class="empty"><div>No entries</div></div></td></tr>';
+}
+function openAddEntity(type){
+  document.getElementById('entType').value=type;
+  document.getElementById('entId').value='';
+  document.getElementById('entVal').value='';
+  document.getElementById('entLabel').textContent=ENTS[type].label;
+  document.getElementById('entModalTitle').textContent='Add '+ENTS[type].label;
+  openModal('entModal');
+}
+function openEditEnt(type,id,val){
+  document.getElementById('entType').value=type;
+  document.getElementById('entId').value=id;
+  document.getElementById('entVal').value=val;
+  document.getElementById('entLabel').textContent=ENTS[type].label;
+  document.getElementById('entModalTitle').textContent='Edit '+ENTS[type].label;
+  openModal('entModal');
+}
+async function saveEnt(){
+  const type=document.getElementById('entType').value;
+  const id=document.getElementById('entId').value;
+  const val=document.getElementById('entVal').value.trim();
+  if(!val){toast('Value required','error');return;}
+  const f=ENTS[type].field;
+  const r=await apiFetch(id?`/api/admin/${type}/${id}`:'/api/admin/'+type, id?'PUT':'POST',{[f]:val});
+  if(r.success){toast('Saved!');closeModal('entModal');loadEntity(type);}
+  else toast(r.error||'Error','error');
+}
+
+// ── Confirm delete ──
+function confirmDel(type,id,label){
+  document.getElementById('delMsg').innerHTML=`Delete <strong>${label}</strong>?<br><span style="color:var(--text3);font-size:12px">This action cannot be undone.</span>`;
+  const urlMap={student:`/api/students/${id}`,assessment:`/api/assessments/${id}`,college:`/api/admin/colleges/${id}`,universities:`/api/admin/universities/${id}`,districts:`/api/admin/districts/${id}`,courses:`/api/admin/courses/${id}`,semesters:`/api/admin/semesters/${id}`};
+  const refreshMap={student:()=>loadStuAdmin(stuPage),assessment:()=>loadAssAdmin(assPage),college:()=>loadColAdmin(colPage),universities:()=>loadEntity('universities'),districts:()=>loadEntity('districts'),courses:()=>loadEntity('courses'),semesters:()=>loadEntity('semesters')};
+  document.getElementById('delConfirmBtn').onclick=async()=>{
+    await apiFetch(urlMap[type],'DELETE');
+    closeModal('delModal');toast('Deleted.');refreshMap[type]();
+  };
+  openModal('delModal');
+}
+
+function esc(s){ return (s||'').replace(/'/g,"\\'"); }
+
+initFilters().then(()=>loadStuAdmin(1));
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Home — EduTrack Analytics{% endblock %}
+{% block topbar_title %}Home{% endblock %}
+{% block content %}
+
+<div class="home-hero">
+  <div class="home-icon">📊</div>
+  <h1 class="home-title">EduTrack Analytics Platform</h1>
+  <p class="home-sub">
+    A comprehensive academic management system for tracking student performance,
+    assessments and institutional analytics across all affiliated colleges.
+  </p>
+</div>
+
+<div class="nav-cards" style="margin:0 auto;max-width:960px">
+  <a href="{{ url_for('dashboard') }}" class="nav-card c-blue">
+    <div class="nc-icon">⚡</div>
+    <div class="nc-title">Dashboard</div>
+    <div class="nc-desc">Live KPIs, grade distributions and performance snapshots at a glance.</div>
+    <div class="nc-arrow">Open Dashboard →</div>
+  </a>
+  <a href="{{ url_for('students') }}" class="nav-card c-green">
+    <div class="nc-icon">👨‍🎓</div>
+    <div class="nc-title">Student Module</div>
+    <div class="nc-desc">Browse, search and manage 56,000+ students with advanced filters and full profiles.</div>
+    <div class="nc-arrow">View Students →</div>
+  </a>
+  <a href="{{ url_for('analytics') }}" class="nav-card c-purple">
+    <div class="nc-icon">📈</div>
+    <div class="nc-title">Analytics Module</div>
+    <div class="nc-desc">Visual insights on enrollment trends, course performance and district-level breakdowns.</div>
+    <div class="nc-arrow">Explore Analytics →</div>
+  </a>
+  <a href="{{ url_for('reports') }}" class="nav-card c-orange">
+    <div class="nc-icon">📋</div>
+    <div class="nc-title">Reports</div>
+    <div class="nc-desc">Structured performance reports for courses, districts and assessment outcomes.</div>
+    <div class="nc-arrow">View Reports →</div>
+  </a>
+  <a href="{{ url_for('admin') }}" class="nav-card c-blue">
+    <div class="nc-icon">⚙️</div>
+    <div class="nc-title">Admin Panel</div>
+    <div class="nc-desc">Full CRUD management for students, colleges, universities, courses and assessments.</div>
+    <div class="nc-arrow">Manage Data →</div>
+  </a>
+</div>
+
+{% endblock %}
